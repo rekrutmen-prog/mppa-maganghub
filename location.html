@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPPA - Placement Location Guide</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        mppaRed: '#E2144D',
+                        mppaBlue: '#0094F5',
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body data-mode="placement" class="bg-gray-200 min-h-screen flex flex-col items-center justify-start text-gray-800 m-0 p-0">
+
+    <!-- WRAPPER UTAMA (Ukuran pas di tengah, sejajar/segaris di dalam bingkai HP) -->
+    <div class="w-full max-w-[768px] bg-gray-50 min-h-screen flex flex-col justify-between shadow-2xl relative">
+
+        <!-- MAIN CONTENT WRAPPER -->
+        <div class="w-full">
+
+            <!-- HEADER BANNER UTAMA -->
+            <header class="w-full bg-white shadow-sm">
+                <div class="w-full">
+                    <img src="assets/images/banner-utama.png" alt="PT Matahari Putra Prima Tbk Banner" class="w-full h-auto object-cover shadow-md">
+                </div>
+            </header>
+
+            <!-- SUB-HEADER BANNER: MagangHub -->
+            <div class="w-full bg-mppaBlue shadow-inner py-4 px-5 text-white">
+                <div class="flex flex-row items-center justify-between gap-2">
+                    <div class="flex items-center bg-white text-gray-900 px-3 py-2 rounded-xl shadow-sm shrink-0">
+                        <img src="assets/images/logo-maganghub.png" alt="MagangHub" class="h-6 sm:h-8 object-contain">
+                    </div>
+                    <div class="text-right">
+                        <h2 class="text-sm sm:text-lg font-bold tracking-wide leading-tight"><span id="batchLabel">MagangHub</span></h2>
+                        <p class="text-[10px] sm:text-xs text-blue-100">Placement Location Guide</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAIN INTERACTIVE CONTENT AREA -->
+            <main class="w-full px-6 py-8 relative z-10">
+                
+                <!-- LOCATION SELECTOR SECTION -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center mb-8 relative z-20">
+                    <label for="locationFilter" class="block text-base sm:text-lg font-bold text-gray-800 mb-3 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-location-dot text-mppaBlue text-lg"></i>
+                        <span>Select Your Location</span>
+                    </label>
+                    <div class="w-full relative max-w-lg mx-auto z-30">
+                        <select id="locationFilter" class="w-full appearance-none bg-gray-50 border border-gray-300 hover:border-mppaBlue focus:border-mppaBlue focus:ring-2 focus:ring-blue-100 rounded-xl px-4 py-3.5 pr-10 text-gray-700 font-medium text-base transition outline-none cursor-pointer shadow-sm relative z-30">
+                            <option value="" disabled selected>-- Pilih Lokasi Penempatan --</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 z-30">
+                            <i class="fa-solid fa-chevron-down text-base"></i>
+                        </div>
+                    </div>
+                    <p id="helperText" class="text-xs text-gray-400 mt-3">Pilih wilayah untuk menemukan lokasi penempatan kamu.</p>
+                </div>
+
+                <!-- RESULTS SECTION -->
+                <div id="resultsContainer" class="hidden fade-in">
+                    
+                    <!-- Action Prompt Divider -->
+                    <div class="w-full border border-mppaBlue/30 bg-blue-50/50 rounded-xl py-3 px-4 text-center mb-6 shadow-xs">
+                        <p class="text-mppaBlue font-semibold text-sm sm:text-base flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-hand-pointer animate-bounce"></i>
+                            <span>Find Your Company Placement!</span>
+                        </p>
+                    </div>
+
+                    <!-- Cards List -->
+                    <div id="jobsList" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Cards injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- EMPTY STATE -->
+                <div id="emptyState" class="text-center py-14">
+                    <div class="w-16 h-16 bg-blue-50 text-mppaBlue rounded-full flex items-center justify-center mx-auto mb-3 text-2xl shadow-inner">
+                        <i class="fa-solid fa-compass"></i>
+                    </div>
+                    <h3 class="text-gray-700 font-semibold text-base">Belum ada lokasi yang dipilih</h3>
+                    <p class="text-gray-400 text-sm mt-1">Silakan pilih wilayah pada dropdown di atas.</p>
+                </div>
+
+            </main>
+        </div>
+
+        <!-- FOOTER SECTION -->
+        <footer class="w-full bg-mppaRed text-white py-6 px-6 shadow-lg mt-auto">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+                
+                <!-- Left Info Links -->
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-5 text-sm font-medium">
+                    <a href="https://www.mppa.co.id" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 hover:opacity-85 transition">
+                        <i class="fa-solid fa-globe text-base"></i>
+                        <span>mppa.co.id</span>
+                    </a>
+                    <a href="https://www.instagram.com/mppa.careers/" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 hover:opacity-85 transition">
+                        <i class="fa-brands fa-instagram text-base"></i>
+                        <span>careers.mppa</span>
+                    </a>
+                    <a href="https://www.linkedin.com/company/matahari-putra-prima-tbk/posts/" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 hover:opacity-85 transition">
+                        <i class="fa-brands fa-linkedin text-base"></i>
+                        <span>LinkedIn</span>
+                    </a>
+                </div>
+
+                <!-- Right Logo Group -->
+                <div>
+                    <img src="assets/images/mppa putih.png" alt="MPPA" class="h-7 object-contain">
+                </div>
+
+            </div>
+        </footer>
+
+    </div>
+
+<script type="module" src="./public.js" data-mode="placement"></script>
+</body>
+</html>
