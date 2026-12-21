@@ -1,7 +1,7 @@
 import {db,auth} from "./firebase-config.js";
 import {GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {doc,getDoc,getDocs,collection,query,orderBy,limit,runTransaction,setDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import {brands,regions,validateStore,publicSnapshot} from "./model.js";
+import {brands,regions,validateStore,publicSnapshot,recruitmentStatus} from "./model.js";
 const $=id=>document.getElementById(id);
 const ownerEmail="talentacquisitionmppa@gmail.com";
 const masterRef=doc(db,"catalog","master"),publicRef=doc(db,"catalog","public");
@@ -52,34 +52,57 @@ $("seed").onclick=async()=>{const b=$("seed");b.disabled=true;try{const r=await 
 function render(){
  if(!master)return;
  const stores=master.stores;
- $("total").textContent=stores.length;$("openCount").textContent=stores.filter(s=>s.open&&!s.archived).length;$("placementCount").textContent=stores.filter(s=>s.placement&&!s.archived).length;
+ $("portalComingSoon").checked=master.portalComingSoon===true;
+ $("portalModeLabel").textContent=master.portalComingSoon===true?"Coming Soon":"Live";
+ $("total").textContent=stores.length;$("openCount").textContent=stores.filter(s=>recruitmentStatus(s)==="open").length;$("soonCount").textContent=stores.filter(s=>recruitmentStatus(s)==="comingSoon").length;$("placementCount").textContent=stores.filter(s=>s.placement&&!s.archived).length;
  const search=$("search").value.toLowerCase(),region=$("regionFilter").value,status=$("statusFilter").value;
- const visibleStores=stores.filter(s=>(s.name+" "+s.address).toLowerCase().includes(search)&&(!region||region===s.region)&&(!status||(status==="archived"?s.archived:!s.archived&&(status==="open"?s.open:!s.open))));
+ const visibleStores=stores.filter(s=>(s.name+" "+s.address).toLowerCase().includes(search)&&(!region||region===s.region)&&(!status||recruitmentStatus(s)===status));
  $("rows").replaceChildren();
  for(const s of visibleStores){
  const tr=document.createElement("tr");const info=document.createElement("td");const b=document.createElement("strong");b.textContent=s.name;const sm=document.createElement("small");sm.textContent=s.address;info.append(b,document.createElement("br"),sm);tr.append(info);
- for(const value of [s.region,s.archived?"Archived":s.open?"Open":"Closed",s.archived?"Hidden":s.placement?"Visible":"Hidden"]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
- const td=document.createElement("td"),btn=document.createElement("button");btn.textContent="Edit";btn.onclick=()=>edit(s);td.append(btn);tr.append(td);$("rows").append(tr);
+ for(const value of [s.region,({archived:"Archived",open:"Open",comingSoon:"Coming Soon",closed:"Closed"})[recruitmentStatus(s)],s.archived?"Hidden":s.placement?"Visible":"Hidden"]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
+ const td=document.createElement("td"),btn=document.createElement("button");btn.textContent="Edit";btn.onclick=()=>edit(s);const del=document.createElement("button");del.textContent="Delete";del.className="danger";
+ const revision=master.revision;del.onclick=()=>removeStore(s,revision,del);td.append(btn,del);tr.append(td);$("rows").append(tr);
  }
  $("lastUpdate").textContent="Revision "+master.revision+" · "+(master.updatedBy||"");
 }
 for(const id of ["search","regionFilter","statusFilter"])$(id).addEventListener(id==="search"?"input":"change",render);
 $("reload").onclick=()=>reload().catch(e=>msg(errorText(e)));
+$("portalComingSoon").onchange=async()=>{
+ const control=$("portalComingSoon"),next=control.checked,revision=master?.revision;
+ if(!master||busy){control.checked=master?.portalComingSoon===true;return;}
+ control.disabled=true;
+ try {
+  await save({...master,portalComingSoon:next},next?"Portal Coming Soon ON":"Portal Coming Soon OFF",revision);
+  msg(next?"Coming Soon aktif. Portal pendaftaran menampilkan halaman Segera Hadir.":"Portal pendaftaran kembali Live.");
+ }catch(e){msg(errorText(e));control.checked=master?.portalComingSoon===true;}
+ finally{control.disabled=false;render();}
+};
 $("saveBatch").onclick=async()=>{try{const batch=$("batch").value.trim();if(!batch)throw Error("Nama batch wajib diisi.");await save({...master,batch},"Update label batch",master.revision);msg("Batch tersimpan.");}catch(e){msg(errorText(e));}};
 function edit(s){editing={id:s?.id||crypto.randomUUID(),revision:master.revision};$("editorTitle").textContent=s?"Edit Store":"Add Store";
  for(const k of ["name","address","applyUrl","mapsUrl"])$(k).value=s?.[k]||"";
- $("brand").value=s?.brand||"Hypermart";$("region").value=s?.region||"Jabodetabek";$("recruitmentOpen").checked=s?.open||false;$("placement").checked=s?.placement??true;$("archived").checked=s?.archived||false;$("editError").textContent="";$("editor").showModal();}
+ $("brand").value=s?.brand||"Hypermart";$("region").value=s?.region||"Jabodetabek";$("recruitmentStatus").value=s&&!s.archived?recruitmentStatus(s):"closed";$("placement").checked=s?.placement??true;$("archived").checked=s?.archived||false;$("editError").textContent="";$("editor").showModal();}
 $("add").onclick=()=>edit(null);$("cancel").onclick=()=>$("editor").close();
 $("editForm").onsubmit=async e=>{e.preventDefault();const btn=$("saveStore");btn.disabled=true;
  try{
- const s={id:editing.id,name:$("name").value.trim(),address:$("address").value.trim(),brand:$("brand").value,region:$("region").value,applyUrl:$("applyUrl").value.trim(),mapsUrl:$("mapsUrl").value.trim(),open:$("recruitmentOpen").checked,placement:$("placement").checked,archived:$("archived").checked};
- if(s.archived){s.open=false;s.placement=false;}validateStore(s);
+ const s={id:editing.id,name:$("name").value.trim(),address:$("address").value.trim(),brand:$("brand").value,region:$("region").value,applyUrl:$("applyUrl").value.trim(),mapsUrl:$("mapsUrl").value.trim(),open:$("recruitmentStatus").value==="open",comingSoon:$("recruitmentStatus").value==="comingSoon",placement:$("placement").checked,archived:$("archived").checked};
+ if(s.archived){s.open=false;s.comingSoon=false;s.placement=false;}validateStore(s);
  const exists=master.stores.some(x=>x.id===s.id);
  if(master.stores.some(x=>x.id!==s.id&&x.name.toLowerCase()===s.name.toLowerCase()&&x.region===s.region))throw Error("Nama store sudah ada di wilayah ini.");
  await save({...master,stores:exists?master.stores.map(x=>x.id===s.id?s:x):[...master.stores,s]},(exists?"Edit ":"Tambah ")+s.name,editing.revision);
  $("editor").close();msg("Perubahan tersimpan dan dipublikasikan.");
  }catch(e){$("editError").textContent=errorText(e);}finally{btn.disabled=false;}
 };
+async function removeStore(s,revision,button){
+ if(!master||master.revision!==revision){msg("Data telah berubah. Klik Refresh, lalu coba lagi.");return;}
+ if(!confirm("Hapus permanen "+s.name+"? Store akan hilang dari database dan kedua portal. Tidak bisa dipulihkan melalui Admin Panel."))return;
+ button.disabled=true;
+ try {
+  await save({...master,stores:master.stores.filter(x=>x.id!==s.id)},"Delete "+s.name,revision);
+  msg("Store "+s.name+" telah dihapus dan perubahan dipublikasikan.");
+ } catch(e){msg(errorText(e));}
+ finally{button.disabled=false;}
+}
 async function loadAdmins(){
  const snaps=await getDocs(collection(db,"admins"));const div=$("adminList");div.replaceChildren();
  const p=document.createElement("p");p.textContent=ownerEmail+" (Admin utama)";div.append(p);
